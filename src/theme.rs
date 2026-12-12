@@ -1,134 +1,106 @@
 use iced::border::Radius;
 use iced::widget::{button, container};
-use iced::{Background, Border, Color, Shadow, Vector};
+use iced::{Background, Border, Color};
 
-// Modern glass-morphism inspired color palette
+/// "Studio" palette: warm graphite surfaces, hairline borders, a single
+/// recording red, and a pastel mauve accent for selection states.
 #[derive(Debug, Clone, Copy)]
 pub struct ColorPalette {
-    // Base colors - modern dark theme with glass effects
-    pub background: Color,       // Main app background - deep dark
-    pub surface: Color,          // Glass card backgrounds
-    pub surface_hover: Color,    // Hover states with glow
-    pub surface_elevated: Color, // Elevated surfaces (modals, dropdowns)
+    pub background: Color,     // Window background
+    pub track: Color,          // Segmented control track, cards
+    pub raised: Color,         // Selected segment, round buttons
+    pub raised_hover: Color,   // Hover on raised elements
+    pub border: Color,         // Hairline borders
+    pub text: Color,           // Primary text
+    pub text_secondary: Color, // Labels, hints
+    pub accent: Color,         // Selection highlight
+    pub rec: Color,            // Recording red
+}
 
-    // Text colors - high contrast for accessibility
-    pub text: Color,           // Primary text - pure white
-    pub text_secondary: Color, // Secondary text - soft gray
+const fn rgb8(r: u8, g: u8, b: u8) -> Color {
+    Color {
+        r: r as f32 / 255.0,
+        g: g as f32 / 255.0,
+        b: b as f32 / 255.0,
+        a: 1.0,
+    }
+}
 
-    // Modern accent colors
-    pub primary: Color,       // Electric blue primary
-    pub primary_hover: Color, // Brighter primary hover
-    pub primary_light: Color, // Light primary variant
-    pub danger: Color,        // Red for destructive actions
-
-    // Glass effect colors
-    pub glass_border: Color, // Subtle glass borders
-    pub glass_shadow: Color, // Drop shadows
-    pub glow_enabled: bool,
+fn with_alpha(c: Color, a: f32) -> Color {
+    Color { a, ..c }
 }
 
 impl Default for ColorPalette {
     fn default() -> Self {
         Self {
-            background: Color::from_rgb(0.05, 0.05, 0.08),
-            surface: Color::from_rgba(0.1, 0.1, 0.15, 0.8),
-            surface_hover: Color::from_rgba(0.15, 0.15, 0.2, 0.9),
-            surface_elevated: Color::from_rgba(0.12, 0.12, 0.18, 0.95),
-            text: Color::from_rgb(0.98, 0.98, 1.0),
-            text_secondary: Color::from_rgb(0.7, 0.72, 0.8),
-            primary: Color::from_rgb(0.0, 0.48, 1.0),
-            primary_hover: Color::from_rgb(0.2, 0.6, 1.0),
-            primary_light: Color::from_rgba(0.0, 0.48, 1.0, 0.15),
-            danger: Color::from_rgb(1.0, 0.27, 0.27),
-            glass_border: Color::from_rgba(1.0, 1.0, 1.0, 0.1),
-            glass_shadow: Color::from_rgba(0.0, 0.0, 0.0, 0.3),
-            glow_enabled: true,
+            background: rgb8(0x1c, 0x1b, 0x1a),
+            track: rgb8(0x26, 0x25, 0x23),
+            raised: rgb8(0x3a, 0x38, 0x35),
+            raised_hover: rgb8(0x45, 0x42, 0x3f),
+            border: rgb8(0x2e, 0x2c, 0x2a),
+            text: rgb8(0xec, 0xeb, 0xe8),
+            text_secondary: rgb8(0x8a, 0x87, 0x83),
+            accent: rgb8(0xc8, 0xa8, 0xe9),
+            rec: rgb8(0xe5, 0x48, 0x4d),
         }
     }
 }
 
-impl ColorPalette {
-    /// Returns a shadow using the given color when glow is enabled, or no shadow otherwise.
-    pub fn shadow(&self, color: Color, offset_y: f32, blur: f32) -> Shadow {
-        if self.glow_enabled {
-            Shadow {
-                color,
-                offset: Vector::new(0.0, offset_y),
-                blur_radius: blur,
-            }
-        } else {
-            Shadow::default()
-        }
-    }
-}
-
-// Dynamic, responsive design constants
+// Responsive design constants (base values at 1920x1080)
 pub mod design {
-    // Base reference resolution (1920x1080)
     pub const REFERENCE_WIDTH: f32 = 1920.0;
     pub const REFERENCE_HEIGHT: f32 = 1080.0;
 
-    // Scaling limits
     pub const MIN_SCALE_FACTOR: f32 = 0.7;
     pub const MAX_SCALE_FACTOR: f32 = 1.5;
 
-    // Window sizing (responsive)
-    pub const BASE_WINDOW_WIDTH: f32 = 560.0;
+    // Settings window
+    pub const BASE_WINDOW_WIDTH: f32 = 520.0;
     pub const MIN_WINDOW_WIDTH: f32 = 400.0;
-    pub const MAX_WINDOW_WIDTH: f32 = 700.0;
+    pub const MAX_WINDOW_WIDTH: f32 = 680.0;
+    pub const WINDOW_PADDING: f32 = 20.0;
+    pub const SECTION_SPACING: f32 = 16.0;
+    pub const COLUMN_GAP: f32 = 12.0;
 
-    // Compact window sizing
+    // Compact overlay
     pub const COMPACT_WINDOW_WIDTH: f32 = 200.0;
-    pub const COMPACT_WINDOW_HEIGHT: f32 = 60.0;
-    pub const COMPACT_WINDOW_PADDING: f32 = 20.0;
+    pub const COMPACT_WINDOW_HEIGHT: f32 = 56.0;
+    pub const COMPACT_BUTTON_SIZE: f32 = 32.0;
 
-    // Error popup sizing
+    // Error popup
     pub const ERROR_WINDOW_WIDTH: f32 = 420.0;
-    pub const ERROR_WINDOW_HEIGHT: f32 = 100.0;
+    pub const ERROR_WINDOW_HEIGHT: f32 = 110.0;
 
-    // Spacing (responsive)
-    pub const BASE_WINDOW_PADDING: u16 = 20;
-    pub const BASE_CONTAINER_PADDING: u16 = 12;
-    pub const BASE_SECTION_SPACING: u16 = 16;
-    #[allow(dead_code)]
-    pub const BASE_ELEMENT_SPACING: u16 = 8;
+    // Corners
+    pub const RADIUS_SEGMENT: f32 = 6.0;
+    pub const RADIUS_TRACK: f32 = 9.0;
+    pub const RADIUS_ROUND: f32 = 999.0;
 
-    // Modern border radius - more rounded for glass effect
-    pub const BORDER_RADIUS_SMALL: f32 = 12.0; // Cards and buttons
-    pub const BORDER_RADIUS_LARGE: f32 = 20.0; // Modals and dialogs
-    #[allow(dead_code)]
-    pub const BORDER_RADIUS_ROUND: f32 = 50.0; // Fully rounded elements
+    // Controls
+    pub const LABEL_GAP: f32 = 6.0;
+    pub const SEGMENT_HEIGHT: f32 = 36.0;
+    pub const TRACK_PADDING: f32 = 3.0;
+    pub const CARD_HEIGHT: f32 = 44.0;
+    pub const REC_RING_SIZE: f32 = 64.0;
+    pub const REC_DOT_SIZE: f32 = 46.0;
 
-    // Button sizing (responsive)
-    pub const BASE_BUTTON_HEIGHT: u16 = 56;
-    pub const BASE_BUTTON_PADDING_V: u16 = 16;
-    pub const BASE_BUTTON_PADDING_H: u16 = 20;
-    pub const COMPACT_BUTTON_PADDING: u16 = 6;
+    // Text sizes
+    pub const TITLE_SIZE: f32 = 18.0;
+    pub const SUBTITLE_SIZE: f32 = 12.0;
+    pub const LABEL_SIZE: f32 = 11.0;
+    pub const CONTROL_TEXT_SIZE: f32 = 13.0;
+    pub const HINT_SIZE: f32 = 12.0;
+    pub const TIMER_SIZE: f32 = 18.0;
+    pub const COUNTDOWN_SIZE: f32 = 24.0;
 
-    // Text sizes (responsive)
-    pub const BASE_TITLE_SIZE: u16 = 24;
-    pub const BASE_SUBTITLE_SIZE: u16 = 14;
-    pub const BASE_LABEL_SIZE: u16 = 11;
-    pub const BASE_BUTTON_TEXT_SIZE: u16 = 14;
-    pub const BASE_INPUT_TEXT_SIZE: u16 = 16;
-    #[allow(dead_code)]
-    pub const BASE_COMPACT_TEXT_SIZE: u16 = 12;
-    pub const BASE_TIMER_TEXT_SIZE: u16 = 26;
-    pub const COMPACT_COUNTDOWN_SIZE: u16 = 28;
+    pub const LINE_HEIGHT: f32 = 1.3;
 
-    // Container sizes (responsive)
-    pub const BASE_SMALL_SPACE: f32 = 8.0;
-    pub const BASE_TINY_SPACE: f32 = 4.0;
-
-    // Helper functions for responsive sizing
     pub fn scale_factor(screen_width: f32, screen_height: f32) -> f32 {
         let width_scale = screen_width / REFERENCE_WIDTH;
         let height_scale = screen_height / REFERENCE_HEIGHT;
-
-        // Use the minimum scale but ensure it's not too small for usability
         let base_scale = width_scale.min(height_scale);
 
-        // For smaller screens, use a slightly higher minimum to ensure UI is usable
+        // Smaller screens keep a higher floor so controls stay usable
         let adjusted_min = if screen_width < 1600.0 || screen_height < 900.0 {
             0.85
         } else {
@@ -138,238 +110,31 @@ pub mod design {
         base_scale.clamp(adjusted_min, MAX_SCALE_FACTOR)
     }
 
-    pub fn scaled_size(base_size: u16, scale: f32) -> u16 {
-        (base_size as f32 * scale).round() as u16
+    /// Scales a base value and rounds it to a whole pixel.
+    pub fn px(base: f32, scale: f32) -> f32 {
+        (base * scale).round()
     }
 
-    pub fn scaled_f32(base_size: f32, scale: f32) -> f32 {
-        base_size * scale
-    }
-
-    // Dynamic constants based on scale factor
-    pub fn window_padding(scale: f32) -> u16 {
-        scaled_size(BASE_WINDOW_PADDING, scale)
-    }
-    pub fn container_padding(scale: f32) -> u16 {
-        scaled_size(BASE_CONTAINER_PADDING, scale)
-    }
-    pub fn section_spacing(scale: f32) -> u16 {
-        scaled_size(BASE_SECTION_SPACING, scale)
-    }
-    pub fn button_height(scale: f32) -> u16 {
-        scaled_size(BASE_BUTTON_HEIGHT, scale)
-    }
-    pub fn button_padding_v(scale: f32) -> u16 {
-        scaled_size(BASE_BUTTON_PADDING_V, scale)
-    }
-    pub fn button_padding_h(scale: f32) -> u16 {
-        scaled_size(BASE_BUTTON_PADDING_H, scale)
-    }
-
-    // Text sizes
-    pub fn title_size(scale: f32) -> u16 {
-        scaled_size(BASE_TITLE_SIZE, scale)
-    }
-    pub fn subtitle_size(scale: f32) -> u16 {
-        scaled_size(BASE_SUBTITLE_SIZE, scale)
-    }
-    pub fn label_size(scale: f32) -> u16 {
-        scaled_size(BASE_LABEL_SIZE, scale)
-    }
-    pub fn button_text_size(scale: f32) -> u16 {
-        scaled_size(BASE_BUTTON_TEXT_SIZE, scale)
-    }
-    pub fn input_text_size(scale: f32) -> u16 {
-        scaled_size(BASE_INPUT_TEXT_SIZE, scale)
-    }
-    #[allow(dead_code)]
-    pub fn compact_text_size(scale: f32) -> u16 {
-        scaled_size(BASE_COMPACT_TEXT_SIZE, scale)
-    }
-    pub fn timer_text_size(scale: f32) -> u16 {
-        scaled_size(BASE_TIMER_TEXT_SIZE, scale)
-    }
-    pub fn compact_countdown_size(scale: f32) -> u16 {
-        scaled_size(COMPACT_COUNTDOWN_SIZE, scale)
-    }
-
-    // Spacing
-    pub fn small_space(scale: f32) -> f32 {
-        scaled_f32(BASE_SMALL_SPACE, scale)
-    }
-    pub fn tiny_space(scale: f32) -> f32 {
-        scaled_f32(BASE_TINY_SPACE, scale)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub enum ThemeAccent {
-    #[default]
-    Blue,
-    Red,
-    Orange,
-    Purple,
-    Pink,
-}
-
-impl ThemeAccent {
-    pub fn color(&self) -> Color {
-        match self {
-            Self::Blue => Color::from_rgb(0.0, 0.48, 1.0),
-            Self::Red => Color::from_rgb(1.0, 0.23, 0.19),
-            Self::Orange => Color::from_rgb(1.0, 0.58, 0.0),
-            Self::Purple => Color::from_rgb(0.6, 0.2, 1.0),
-            Self::Pink => Color::from_rgb(1.0, 0.18, 0.58),
-        }
-    }
-
-    pub fn hover_color(&self) -> Color {
-        match self {
-            Self::Blue => Color::from_rgb(0.2, 0.6, 1.0),
-            Self::Red => Color::from_rgb(1.0, 0.4, 0.35),
-            Self::Orange => Color::from_rgb(1.0, 0.7, 0.2),
-            Self::Purple => Color::from_rgb(0.72, 0.38, 1.0),
-            Self::Pink => Color::from_rgb(1.0, 0.38, 0.7),
-        }
+    /// Scaled text size as expected by iced text widgets.
+    pub fn text(base: f32, scale: f32) -> u16 {
+        px(base, scale) as u16
     }
 }
 
 #[derive(Default)]
 pub struct Theme {
     pub colors: ColorPalette,
-    pub accent: ThemeAccent,
 }
 
-impl Theme {
-    pub fn with_accent(accent: ThemeAccent, glow: bool) -> Self {
-        let c = accent.color();
-        let h = accent.hover_color();
-        let colors = ColorPalette {
-            primary: c,
-            primary_hover: h,
-            primary_light: Color::from_rgba(c.r, c.g, c.b, 0.15),
-            glow_enabled: glow,
-            ..ColorPalette::default()
-        };
-        Self { colors, accent }
-    }
+fn radius(r: f32) -> Radius {
+    Radius::from(r)
 }
 
-// Pill-shaped toggle switch background
-pub struct GlowToggleStyle(pub ColorPalette, pub bool /* active */);
+// ---------------------------------------------------------------------------
+// Containers
+// ---------------------------------------------------------------------------
 
-impl button::StyleSheet for GlowToggleStyle {
-    type Style = iced::Theme;
-
-    fn active(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(if self.1 {
-                self.0.primary
-            } else {
-                Color::from_rgba(1.0, 1.0, 1.0, 0.08)
-            })),
-            border: Border {
-                color: if self.1 {
-                    Color::TRANSPARENT
-                } else {
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.15)
-                },
-                width: 1.0,
-                radius: Radius::from(50.0),
-            },
-            shadow: if self.1 {
-                self.0.shadow(
-                    Color::from_rgba(self.0.primary.r, self.0.primary.g, self.0.primary.b, 0.4),
-                    2.0,
-                    8.0,
-                )
-            } else {
-                Shadow::default()
-            },
-            ..button::Appearance::default()
-        }
-    }
-
-    fn hovered(&self, style: &Self::Style) -> button::Appearance {
-        self.active(style)
-    }
-
-    fn pressed(&self, style: &Self::Style) -> button::Appearance {
-        self.active(style)
-    }
-}
-
-// White dot inside the toggle switch
-pub struct ToggleDotStyle;
-
-impl container::StyleSheet for ToggleDotStyle {
-    type Style = iced::Theme;
-
-    fn appearance(&self, _: &Self::Style) -> container::Appearance {
-        container::Appearance {
-            background: Some(Background::Color(Color::WHITE)),
-            border: Border {
-                radius: Radius::from(50.0),
-                ..Border::default()
-            },
-            ..container::Appearance::default()
-        }
-    }
-}
-
-// White rounded square for stop button icon
-pub struct StopIconStyle;
-
-impl container::StyleSheet for StopIconStyle {
-    type Style = iced::Theme;
-
-    fn appearance(&self, _: &Self::Style) -> container::Appearance {
-        container::Appearance {
-            background: Some(Background::Color(Color::WHITE)),
-            border: Border {
-                radius: Radius::from(2.0),
-                ..Border::default()
-            },
-            ..container::Appearance::default()
-        }
-    }
-}
-
-// Small filled circle button for theme accent selection
-pub struct ColorDotStyle(pub Color, pub bool /* active */);
-
-impl button::StyleSheet for ColorDotStyle {
-    type Style = iced::Theme;
-
-    fn active(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(self.0)),
-            border: Border {
-                color: if self.1 {
-                    Color::WHITE
-                } else {
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.3)
-                },
-                width: if self.1 { 2.0 } else { 1.0 },
-                radius: Radius::from(50.0),
-            },
-            ..button::Appearance::default()
-        }
-    }
-
-    fn hovered(&self, style: &Self::Style) -> button::Appearance {
-        let mut a = self.active(style);
-        a.border.color = Color::WHITE;
-        a.border.width = 2.0;
-        a
-    }
-
-    fn pressed(&self, style: &Self::Style) -> button::Appearance {
-        self.active(style)
-    }
-}
-
-// Modern glass window container with gradient background
+/// Root window surface.
 pub struct WindowStyle(pub ColorPalette);
 
 impl container::StyleSheet for WindowStyle {
@@ -379,221 +144,32 @@ impl container::StyleSheet for WindowStyle {
         container::Appearance {
             background: Some(Background::Color(self.0.background)),
             text_color: Some(self.0.text),
-            border: Border {
-                color: self.0.glass_border,
-                width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_LARGE),
-            },
-            shadow: self.0.shadow(self.0.glass_shadow, 8.0, 32.0),
+            ..container::Appearance::default()
         }
     }
 }
 
-// Transparent container for content organization
-pub struct ContainerStyle(pub ColorPalette);
+/// Recessed track holding segmented buttons; also used for the folder card.
+pub struct TrackStyle(pub ColorPalette);
 
-impl container::StyleSheet for ContainerStyle {
+impl container::StyleSheet for TrackStyle {
     type Style = iced::Theme;
 
     fn appearance(&self, _: &Self::Style) -> container::Appearance {
         container::Appearance {
-            background: None, // Transparent for content flow
-            text_color: Some(self.0.text),
-            border: Border::default(),
-            shadow: Shadow::default(),
-        }
-    }
-}
-
-// Modern glass card style for inputs and content areas
-pub struct CardStyle(pub ColorPalette);
-
-impl container::StyleSheet for CardStyle {
-    type Style = iced::Theme;
-
-    fn appearance(&self, _: &Self::Style) -> container::Appearance {
-        container::Appearance {
-            background: Some(Background::Color(self.0.surface)),
+            background: Some(Background::Color(self.0.track)),
             text_color: Some(self.0.text),
             border: Border {
-                color: self.0.glass_border,
+                color: self.0.border,
                 width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_SMALL),
+                radius: radius(design::RADIUS_TRACK),
             },
-            shadow: self.0.shadow(self.0.glass_shadow, 4.0, 16.0),
+            ..container::Appearance::default()
         }
     }
 }
 
-// Modern option card button with glass effect
-pub struct OptionCardStyle(pub ColorPalette, pub bool); // bool for selected state
-
-impl button::StyleSheet for OptionCardStyle {
-    type Style = iced::Theme;
-
-    fn active(&self, _: &Self::Style) -> button::Appearance {
-        if self.1 {
-            // Selected state with vibrant accent
-            button::Appearance {
-                background: Some(Background::Color(self.0.primary_light)),
-                text_color: self.0.text,
-                border: Border {
-                    color: self.0.primary,
-                    width: 2.0,
-                    radius: Radius::from(design::BORDER_RADIUS_SMALL),
-                },
-                shadow: self.0.shadow(
-                    Color::from_rgba(self.0.primary.r, self.0.primary.g, self.0.primary.b, 0.3),
-                    4.0,
-                    12.0,
-                ),
-                shadow_offset: Vector::new(0.0, 0.0),
-            }
-        } else {
-            button::Appearance {
-                background: Some(Background::Color(self.0.surface)),
-                text_color: self.0.text,
-                border: Border {
-                    color: self.0.glass_border,
-                    width: 1.0,
-                    radius: Radius::from(design::BORDER_RADIUS_SMALL),
-                },
-                shadow: self.0.shadow(self.0.glass_shadow, 2.0, 8.0),
-                shadow_offset: Vector::new(0.0, 0.0),
-            }
-        }
-    }
-
-    fn hovered(&self, _: &Self::Style) -> button::Appearance {
-        if self.1 {
-            button::Appearance {
-                background: Some(Background::Color(self.0.primary_light)),
-                text_color: self.0.text,
-                border: Border {
-                    color: self.0.primary_hover,
-                    width: 2.0,
-                    radius: Radius::from(design::BORDER_RADIUS_SMALL),
-                },
-                shadow: self.0.shadow(
-                    Color::from_rgba(self.0.primary.r, self.0.primary.g, self.0.primary.b, 0.5),
-                    6.0,
-                    20.0,
-                ),
-                shadow_offset: Vector::new(0.0, 0.0),
-            }
-        } else {
-            button::Appearance {
-                background: Some(Background::Color(self.0.surface_hover)),
-                text_color: self.0.text,
-                border: Border {
-                    color: Color::from_rgba(1.0, 1.0, 1.0, 0.2),
-                    width: 1.0,
-                    radius: Radius::from(design::BORDER_RADIUS_SMALL),
-                },
-                shadow: self.0.shadow(self.0.glass_shadow, 4.0, 16.0),
-                shadow_offset: Vector::new(0.0, 0.0),
-            }
-        }
-    }
-
-    fn pressed(&self, style: &Self::Style) -> button::Appearance {
-        self.active(style)
-    }
-}
-
-// Legacy alias for compatibility
-
-// Modern primary button with vibrant gradient and glow
-pub struct PrimaryButton(pub ColorPalette);
-
-impl button::StyleSheet for PrimaryButton {
-    type Style = iced::Theme;
-
-    fn active(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(self.0.primary)),
-            text_color: Color::WHITE,
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: Radius::from(design::BORDER_RADIUS_SMALL),
-            },
-            shadow: self.0.shadow(
-                Color::from_rgba(self.0.primary.r, self.0.primary.g, self.0.primary.b, 0.4),
-                4.0,
-                16.0,
-            ),
-            shadow_offset: Vector::new(0.0, 0.0),
-        }
-    }
-
-    fn hovered(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(self.0.primary_hover)),
-            text_color: Color::WHITE,
-            border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: Radius::from(design::BORDER_RADIUS_SMALL),
-            },
-            shadow: self.0.shadow(
-                Color::from_rgba(self.0.primary.r, self.0.primary.g, self.0.primary.b, 0.6),
-                6.0,
-                24.0,
-            ),
-            shadow_offset: Vector::new(0.0, 0.0),
-        }
-    }
-
-    fn pressed(&self, style: &Self::Style) -> button::Appearance {
-        self.active(style)
-    }
-}
-
-// Modern secondary button with glass effect
-pub struct SecondaryButton(pub ColorPalette);
-
-impl button::StyleSheet for SecondaryButton {
-    type Style = iced::Theme;
-
-    fn active(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(self.0.surface)),
-            text_color: self.0.text,
-            border: Border {
-                color: self.0.glass_border,
-                width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_SMALL),
-            },
-            shadow: self.0.shadow(self.0.glass_shadow, 2.0, 8.0),
-            shadow_offset: Vector::new(0.0, 0.0),
-        }
-    }
-
-    fn hovered(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(self.0.surface_hover)),
-            text_color: self.0.text,
-            border: Border {
-                color: self.0.primary,
-                width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_SMALL),
-            },
-            shadow: self.0.shadow(
-                Color::from_rgba(self.0.primary.r, self.0.primary.g, self.0.primary.b, 0.2),
-                4.0,
-                12.0,
-            ),
-            shadow_offset: Vector::new(0.0, 0.0),
-        }
-    }
-
-    fn pressed(&self, style: &Self::Style) -> button::Appearance {
-        self.hovered(style)
-    }
-}
-
-// Modern compact floating window with enhanced glass effect
+/// Compact overlay surface (countdown, recording). The window itself is the pill.
 pub struct CompactStyle(pub ColorPalette);
 
 impl container::StyleSheet for CompactStyle {
@@ -601,123 +177,218 @@ impl container::StyleSheet for CompactStyle {
 
     fn appearance(&self, _: &Self::Style) -> container::Appearance {
         container::Appearance {
-            background: Some(Background::Color(Color::from_rgba(
-                self.0.surface_elevated.r,
-                self.0.surface_elevated.g,
-                self.0.surface_elevated.b,
-                0.95, // High transparency for floating effect
-            ))),
+            background: Some(Background::Color(self.0.background)),
             text_color: Some(self.0.text),
             border: Border {
-                color: self.0.glass_border,
+                color: self.0.border,
                 width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_ROUND),
+                radius: radius(0.0),
             },
-            shadow: self
-                .0
-                .shadow(Color::from_rgba(0.0, 0.0, 0.0, 0.5), 8.0, 32.0),
+            ..container::Appearance::default()
         }
     }
 }
 
-// Modern compact button with subtle glass effect
-pub struct CompactButton(pub ColorPalette);
+/// Error popup surface with a red hairline.
+pub struct ErrorStyle(pub ColorPalette);
 
-impl button::StyleSheet for CompactButton {
+impl container::StyleSheet for ErrorStyle {
+    type Style = iced::Theme;
+
+    fn appearance(&self, _: &Self::Style) -> container::Appearance {
+        container::Appearance {
+            background: Some(Background::Color(self.0.background)),
+            text_color: Some(self.0.text),
+            border: Border {
+                color: with_alpha(self.0.rec, 0.6),
+                width: 1.0,
+                radius: radius(0.0),
+            },
+            ..container::Appearance::default()
+        }
+    }
+}
+
+/// Solid filled shape (dots, stop square). Radius is configurable.
+pub struct FillStyle(pub Color, pub f32);
+
+impl container::StyleSheet for FillStyle {
+    type Style = iced::Theme;
+
+    fn appearance(&self, _: &Self::Style) -> container::Appearance {
+        container::Appearance {
+            background: Some(Background::Color(self.0)),
+            border: Border {
+                radius: radius(self.1),
+                ..Border::default()
+            },
+            ..container::Appearance::default()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Buttons
+// ---------------------------------------------------------------------------
+
+/// One segment of a segmented control.
+pub struct SegmentStyle(pub ColorPalette, pub bool /* active */);
+
+impl SegmentStyle {
+    fn appearance(&self, hovered: bool) -> button::Appearance {
+        let p = &self.0;
+        if self.1 {
+            button::Appearance {
+                background: Some(Background::Color(if hovered {
+                    p.raised_hover
+                } else {
+                    p.raised
+                })),
+                text_color: p.text,
+                border: Border {
+                    color: with_alpha(p.accent, 0.55),
+                    width: 1.0,
+                    radius: radius(design::RADIUS_SEGMENT),
+                },
+                ..button::Appearance::default()
+            }
+        } else {
+            button::Appearance {
+                background: Some(Background::Color(if hovered {
+                    with_alpha(p.raised, 0.5)
+                } else {
+                    Color::TRANSPARENT
+                })),
+                text_color: if hovered { p.text } else { p.text_secondary },
+                border: Border {
+                    radius: radius(design::RADIUS_SEGMENT),
+                    ..Border::default()
+                },
+                ..button::Appearance::default()
+            }
+        }
+    }
+}
+
+impl button::StyleSheet for SegmentStyle {
     type Style = iced::Theme;
 
     fn active(&self, _: &Self::Style) -> button::Appearance {
-        button::Appearance {
-            background: Some(Background::Color(Color::from_rgba(
-                self.0.danger.r,
-                self.0.danger.g,
-                self.0.danger.b,
-                0.95,
-            ))),
-            text_color: Color::WHITE,
-            border: Border {
-                color: Color::from_rgba(1.0, 1.0, 1.0, 0.3),
-                width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_ROUND),
-            },
-            shadow: self
-                .0
-                .shadow(Color::from_rgba(1.0, 0.27, 0.27, 0.3), 2.0, 8.0),
-            shadow_offset: Vector::new(0.0, 0.0),
-        }
+        self.appearance(false)
     }
 
     fn hovered(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(true)
+    }
+
+    fn pressed(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(false)
+    }
+}
+
+/// Quiet text button (e.g. "Change", "Back").
+pub struct GhostButton(pub ColorPalette);
+
+impl GhostButton {
+    fn appearance(&self, hovered: bool) -> button::Appearance {
+        let p = &self.0;
         button::Appearance {
-            background: Some(Background::Color(self.0.danger)),
-            text_color: Color::WHITE,
+            background: Some(Background::Color(if hovered {
+                p.raised_hover
+            } else {
+                p.raised
+            })),
+            text_color: p.text,
             border: Border {
-                color: Color::TRANSPARENT,
-                width: 0.0,
-                radius: Radius::from(design::BORDER_RADIUS_ROUND),
+                radius: radius(design::RADIUS_SEGMENT),
+                ..Border::default()
             },
-            shadow: self
-                .0
-                .shadow(Color::from_rgba(1.0, 0.27, 0.27, 0.5), 4.0, 12.0),
-            shadow_offset: Vector::new(0.0, 0.0),
-        }
-    }
-
-    fn pressed(&self, style: &Self::Style) -> button::Appearance {
-        self.hovered(style)
-    }
-}
-
-// Error popup with danger-tinted border
-pub struct ErrorIndicator(pub ColorPalette);
-
-impl container::StyleSheet for ErrorIndicator {
-    type Style = iced::Theme;
-
-    fn appearance(&self, _: &Self::Style) -> container::Appearance {
-        container::Appearance {
-            background: Some(Background::Color(Color::from_rgba(
-                self.0.surface.r,
-                self.0.surface.g,
-                self.0.surface.b,
-                0.95,
-            ))),
-            text_color: Some(self.0.text),
-            border: Border {
-                color: Color::from_rgba(self.0.danger.r, self.0.danger.g, self.0.danger.b, 0.6),
-                width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_LARGE),
-            },
-            shadow: self
-                .0
-                .shadow(Color::from_rgba(1.0, 0.27, 0.27, 0.35), 4.0, 16.0),
+            ..button::Appearance::default()
         }
     }
 }
 
-// Modern recording indicator with vibrant glow effect
-pub struct RecordingIndicator(pub ColorPalette);
-
-impl container::StyleSheet for RecordingIndicator {
+impl button::StyleSheet for GhostButton {
     type Style = iced::Theme;
 
-    fn appearance(&self, _: &Self::Style) -> container::Appearance {
-        container::Appearance {
-            background: Some(Background::Color(Color::from_rgba(
-                self.0.surface.r,
-                self.0.surface.g,
-                self.0.surface.b,
-                0.9, // Glass-morphism background
-            ))),
-            text_color: Some(self.0.text),
+    fn active(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(false)
+    }
+
+    fn hovered(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(true)
+    }
+
+    fn pressed(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(false)
+    }
+}
+
+/// Outer ring of the big record button. The red disc is a child container.
+pub struct RecRingStyle(pub ColorPalette);
+
+impl RecRingStyle {
+    fn appearance(&self, hovered: bool) -> button::Appearance {
+        let p = &self.0;
+        button::Appearance {
+            background: Some(Background::Color(Color::TRANSPARENT)),
+            text_color: p.text,
             border: Border {
-                color: self.0.glass_border,
-                width: 1.0,
-                radius: Radius::from(design::BORDER_RADIUS_ROUND),
+                color: if hovered { p.rec } else { p.text },
+                width: 2.0,
+                radius: radius(design::RADIUS_ROUND),
             },
-            shadow: self
-                .0
-                .shadow(Color::from_rgba(1.0, 0.27, 0.27, 0.4), 4.0, 16.0),
+            ..button::Appearance::default()
         }
+    }
+}
+
+impl button::StyleSheet for RecRingStyle {
+    type Style = iced::Theme;
+
+    fn active(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(false)
+    }
+
+    fn hovered(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(true)
+    }
+
+    fn pressed(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(false)
+    }
+}
+
+/// Round stop button of the compact overlay; turns red on hover.
+pub struct StopButtonStyle(pub ColorPalette);
+
+impl StopButtonStyle {
+    fn appearance(&self, hovered: bool) -> button::Appearance {
+        let p = &self.0;
+        button::Appearance {
+            background: Some(Background::Color(if hovered { p.rec } else { p.raised })),
+            text_color: p.text,
+            border: Border {
+                radius: radius(design::RADIUS_ROUND),
+                ..Border::default()
+            },
+            ..button::Appearance::default()
+        }
+    }
+}
+
+impl button::StyleSheet for StopButtonStyle {
+    type Style = iced::Theme;
+
+    fn active(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(false)
+    }
+
+    fn hovered(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(true)
+    }
+
+    fn pressed(&self, _: &Self::Style) -> button::Appearance {
+        self.appearance(true)
     }
 }

@@ -6,7 +6,7 @@
 
 Fork of [ali205412/wf-recorder-gui](https://github.com/ali205412/wf-recorder-gui).
 
-A frontend for [wf-recorder](https://github.com/ammen99/wf-recorder), the Wayland screen recorder. Built with Rust and [iced](https://github.com/iced-rs/iced), featuring a glass-morphism dark theme, responsive layout, and a non-intrusive compact overlay during recording.
+A frontend for [wf-recorder](https://github.com/ammen99/wf-recorder), the Wayland screen recorder. Built with Rust and [iced](https://github.com/iced-rs/iced), featuring a warm graphite "Studio" dark theme with segmented controls, responsive layout, and a non-intrusive compact overlay during recording.
 
 ## Features
 
@@ -74,11 +74,26 @@ sudo install -Dm644 recway.desktop /usr/share/applications/recway.desktop
 2. Configure your recording:
    - **Capture mode** — Screen (pick a display) or Region (draw with `slurp`)
    - **Framerate** — 24 / 30 / 60 FPS
-   - **Audio source** — System, Micro, both, or neither
+   - **Audio source** — System, Mic, both, or neither
    - **Output format** — WebM / MP4 / MKV
-   - **Save location** — browse or type a path
-3. Click **Start Recording** — a 3-second countdown appears, then the compact overlay
-4. Click **Stop** in the overlay when finished
+   - **Save location** — pick a folder with **Change**
+3. Click the red record button — the settings window is replaced by a small overlay showing a 3-second countdown, then the elapsed time
+4. Click the stop button in the overlay when finished
+
+### Hyprland window rules
+
+Each state opens its own fixed-size window (app id `recway`): `Recway` for settings, `Recway - recording` / `Recway - error` for the overlay. Wayland apps cannot position themselves, so placement is up to the compositor. Example for Hyprland's Lua config:
+
+```lua
+hl.window_rule({ match = { class = "^recway$", title = "^Recway$" }, float = true, center = true })
+hl.window_rule({
+    match = { class = "^recway$", title = "^Recway - (recording|error)$" },
+    float = true,
+    pin = true,
+    no_initial_focus = true,
+    move = "(monitor_w-window_w-20) 20",
+})
+```
 
 ## Development
 
@@ -89,7 +104,7 @@ src/
 ├── audio/           # Audio source detection
 ├── config/          # Persistent JSON config (~/.config/recway/config.json)
 ├── recorder/        # wf-recorder subprocess, argument building, geometry validation
-├── theme.rs         # Glass-morphism design system, responsive scaling
+├── theme.rs         # "Studio" design system, responsive scaling
 └── main.rs          # App state machine, iced update/view
 ```
 

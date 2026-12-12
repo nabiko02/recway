@@ -4,7 +4,6 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::recorder::{AudioConfig, CaptureRegion, OutputFormat};
-use crate::theme::ThemeAccent;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
@@ -17,14 +16,6 @@ pub struct Config {
     pub output: Option<String>,
     #[serde(default = "default_framerate")]
     pub framerate: u32,
-    #[serde(default)]
-    pub accent: ThemeAccent,
-    #[serde(default = "default_glow")]
-    pub glow: bool,
-}
-
-fn default_glow() -> bool {
-    false
 }
 
 fn default_framerate() -> u32 {
@@ -44,8 +35,6 @@ impl Default for Config {
             region: CaptureRegion::FullScreen,
             output: None,
             framerate: 30,
-            accent: ThemeAccent::default(),
-            glow: false,
         }
     }
 }

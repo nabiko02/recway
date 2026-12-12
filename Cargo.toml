@@ -9,7 +9,7 @@ authors = ["Nabiko02"]
 strip = true
 
 [dependencies]
-iced = { version = "0.12", features = ["tokio"] }
+iced = { version = "0.12", features = ["tokio", "multi-window"] }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

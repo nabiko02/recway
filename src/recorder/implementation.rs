@@ -175,6 +175,15 @@ pub fn list_outputs() -> Vec<OutputInfo> {
         .collect();
 
     assign_position_labels(&mut outputs);
+
+    // Order outputs as they are physically laid out: left to right, then top to
+    // bottom. Outputs without geometry keep their original order at the end.
+    outputs.sort_by_key(|o| {
+        o.geometry
+            .as_deref()
+            .and_then(parse_wlr_geometry)
+            .map_or((1, 0, 0), |(x, y, _, _)| (0, x, y))
+    });
     outputs
 }
 
