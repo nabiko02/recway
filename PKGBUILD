@@ -1,6 +1,6 @@
 # Maintainer: Nabiko02 <Lusty3418Charger1631Retold5412@proton.me>
 pkgname=recway
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="Frontend for wf-recorder screen recorder"
 arch=('x86_64' 'aarch64')
